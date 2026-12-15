@@ -64,7 +64,7 @@
 <div class="signature-overlay" id="signatureOverlay" aria-hidden="true">
  <div class="signature-overlay-head"><span id="signatureOverlayTitle">Unterschrift</span><button class="btn dark" type="button" id="closeSignatureOverlay">Fertig</button></div>
  <div class="signature-overlay-hint">Bitte hier groß unterschreiben. Das Gerät kann für mehr Platz ins Querformat gedreht werden.</div>
- <div class="signature-overlay-canvas-wrap" id="signatureOverlayCanvasWrap"></div>
+ <div class="signature-overlay-canvas-wrap" id="signatureOverlayCanvasWrap"><canvas id="signatureOverlayCanvas" aria-label="Großes Unterschriftenfeld"></canvas></div>
  <div class="signature-overlay-actions"><button class="btn secondary" type="button" id="clearOverlaySignature">Unterschrift löschen</button><button class="btn dark" type="button" id="doneOverlaySignature">Übernehmen</button></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -87,30 +87,104 @@ document.getElementById('startTimer').onclick=()=>{
 };
 document.getElementById('stopTimer').onclick=stopSegment;
 document.getElementById('resetTimer').onclick=()=>{stopSegment();elapsed=0;renderClock()};
-document.querySelectorAll('.sig').forEach(box=>{const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d');let drawing=false;function resize(){const r=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;const old=document.createElement('canvas');old.width=canvas.width;old.height=canvas.height;if(old.width&&old.height)old.getContext('2d').drawImage(canvas,0,0);canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';if(old.width&&old.height)ctx.drawImage(old,0,0,old.width,old.height,0,0,r.width,r.height)}resize();window.addEventListener('resize',resize);if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);function pos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}canvas.addEventListener('pointerdown',e=>{drawing=true;canvas.setPointerCapture(e.pointerId);const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y)});canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke()});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,()=>drawing=false));box.querySelector('.clear-signature').onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height);box.querySelector('.sig-open').onclick=()=>openSignatureOverlay(box,canvas)});
-let activeSignatureCanvas=null, activeSignaturePlaceholder=null, activeSignatureBox=null;
-const signatureOverlay=document.getElementById('signatureOverlay'),signatureOverlayWrap=document.getElementById('signatureOverlayCanvasWrap');
+// Unterschriften: Das normale Feld bleibt an seinem Platz. Für die Großansicht
+// wird ein separates Canvas verwendet, damit ein Wechsel Hoch-/Querformat die
+// Originalunterschrift nicht verzerrt.
+const signatureOverlay=document.getElementById('signatureOverlay');
+const signatureOverlayCanvas=document.getElementById('signatureOverlayCanvas');
+const signatureOverlayCtx=signatureOverlayCanvas.getContext('2d');
+let activeSignatureCanvas=null, activeSignatureBox=null, overlayDrawing=false;
+let overlayResizePending=false;
+function containDraw(source, targetCtx, targetW, targetH){
+ const sw=source.width, sh=source.height;
+ if(!sw||!sh||!targetW||!targetH)return;
+ const scale=Math.min(targetW/sw,targetH/sh);
+ const w=sw*scale, h=sh*scale;
+ const x=(targetW-w)/2, y=(targetH-h)/2;
+ targetCtx.drawImage(source,x,y,w,h);
+}
+function resizeOverlayCanvas(preserve=true){
+ const rect=signatureOverlayCanvas.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ const dpr=window.devicePixelRatio||1;
+ const old=document.createElement('canvas');
+ if(preserve&&signatureOverlayCanvas.width&&signatureOverlayCanvas.height){
+  old.width=signatureOverlayCanvas.width;old.height=signatureOverlayCanvas.height;
+  old.getContext('2d').drawImage(signatureOverlayCanvas,0,0);
+ }
+ signatureOverlayCanvas.width=Math.max(1,Math.round(rect.width*dpr));
+ signatureOverlayCanvas.height=Math.max(1,Math.round(rect.height*dpr));
+ signatureOverlayCtx.setTransform(1,0,0,1,0,0);
+ signatureOverlayCtx.clearRect(0,0,signatureOverlayCanvas.width,signatureOverlayCanvas.height);
+ if(old.width&&old.height)containDraw(old,signatureOverlayCtx,signatureOverlayCanvas.width,signatureOverlayCanvas.height);
+ signatureOverlayCtx.setTransform(dpr,0,0,dpr,0,0);
+ signatureOverlayCtx.lineWidth=2.5;signatureOverlayCtx.lineCap='round';signatureOverlayCtx.lineJoin='round';
+}
+function scheduleOverlayResize(){
+ if(!signatureOverlay.classList.contains('active')||overlayResizePending)return;
+ overlayResizePending=true;
+ requestAnimationFrame(()=>{overlayResizePending=false;resizeOverlayCanvas(true)});
+}
+function setupSignatureField(box){
+ const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d');let drawing=false;
+ function resize(){
+  const r=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  const old=document.createElement('canvas');old.width=canvas.width;old.height=canvas.height;
+  if(old.width&&old.height)old.getContext('2d').drawImage(canvas,0,0);
+  canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';
+  if(old.width&&old.height)containDraw(old,ctx,canvas.width,canvas.height);
+ }
+ resize();window.addEventListener('resize',resize);
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
+ function pos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+ canvas.addEventListener('pointerdown',e=>{drawing=true;canvas.setPointerCapture(e.pointerId);const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y)});
+ canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke()});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,()=>drawing=false));
+ box.querySelector('.clear-signature').onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height);
+ box.querySelector('.sig-open').onclick=()=>openSignatureOverlay(box,canvas);
+}
+document.querySelectorAll('.sig').forEach(setupSignatureField);
 function openSignatureOverlay(box,canvas){
  if(activeSignatureCanvas)return;
- activeSignatureBox=box;activeSignatureCanvas=canvas;activeSignaturePlaceholder=document.createComment('signature-canvas-position');
- canvas.parentNode.insertBefore(activeSignaturePlaceholder,canvas);
+ activeSignatureBox=box;activeSignatureCanvas=canvas;
  document.getElementById('signatureOverlayTitle').textContent='Unterschrift – '+box.querySelector(':scope > label').textContent;
- signatureOverlayWrap.appendChild(canvas);
- canvas.style.height='100%';canvas.style.width='100%';canvas.style.border='0';canvas.style.borderRadius='10px';
- signatureOverlay.classList.add('active');signatureOverlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
- requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+ signatureOverlay.classList.add('active');signatureOverlay.setAttribute('aria-hidden','false');
+ document.body.style.overflow='hidden';
+ resizeOverlayCanvas(false);
 }
-function closeSignatureOverlay(){
+function closeSignatureOverlay(apply){
  if(!activeSignatureCanvas)return;
- activeSignaturePlaceholder.parentNode.insertBefore(activeSignatureCanvas,activeSignaturePlaceholder);activeSignaturePlaceholder.remove();
- activeSignatureCanvas.style.height='100px';activeSignatureCanvas.style.width='100%';activeSignatureCanvas.style.border='1px dashed #9aabb7';activeSignatureCanvas.style.borderRadius='7px';
- signatureOverlay.classList.remove('active');signatureOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';
- activeSignatureCanvas=null;activeSignaturePlaceholder=null;activeSignatureBox=null;
- requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+ if(apply){
+  const dest=activeSignatureCanvas,ctx=dest.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,dest.width,dest.height);
+  // Fit proportional: no vertical squashing when returning from landscape.
+  containDraw(signatureOverlayCanvas,ctx,dest.width,dest.height);
+  const dpr=(window.devicePixelRatio||1);ctx.setTransform(dpr,0,0,dpr,0,0);
+ }
+ signatureOverlayCtx.setTransform(1,0,0,1,0,0);
+ signatureOverlayCtx.clearRect(0,0,signatureOverlayCanvas.width,signatureOverlayCanvas.height);
+ signatureOverlay.classList.remove('active');signatureOverlay.setAttribute('aria-hidden','true');
+ document.body.style.overflow='';activeSignatureCanvas=null;activeSignatureBox=null;
 }
-document.getElementById('closeSignatureOverlay').onclick=closeSignatureOverlay;
-document.getElementById('doneOverlaySignature').onclick=closeSignatureOverlay;
-document.getElementById('clearOverlaySignature').onclick=()=>{if(activeSignatureCanvas)activeSignatureCanvas.getContext('2d').clearRect(0,0,activeSignatureCanvas.width,activeSignatureCanvas.height)};
+signatureOverlayCanvas.addEventListener('pointerdown',e=>{
+ if(!activeSignatureCanvas)return;overlayDrawing=true;signatureOverlayCanvas.setPointerCapture(e.pointerId);
+ const r=signatureOverlayCanvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ signatureOverlayCtx.beginPath();signatureOverlayCtx.moveTo(e.clientX-r.left,e.clientY-r.top);
+});
+signatureOverlayCanvas.addEventListener('pointermove',e=>{
+ if(!overlayDrawing)return;const r=signatureOverlayCanvas.getBoundingClientRect();
+ signatureOverlayCtx.lineTo(e.clientX-r.left,e.clientY-r.top);signatureOverlayCtx.stroke();
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>signatureOverlayCanvas.addEventListener(ev,()=>overlayDrawing=false));
+window.addEventListener('resize',scheduleOverlayResize);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleOverlayResize);
+document.getElementById('closeSignatureOverlay').onclick=()=>closeSignatureOverlay(true);
+document.getElementById('doneOverlaySignature').onclick=()=>closeSignatureOverlay(true);
+document.getElementById('clearOverlaySignature').onclick=()=>{
+ signatureOverlayCtx.setTransform(1,0,0,1,0,0);signatureOverlayCtx.clearRect(0,0,signatureOverlayCanvas.width,signatureOverlayCanvas.height);
+ const dpr=window.devicePixelRatio||1;signatureOverlayCtx.setTransform(dpr,0,0,dpr,0,0);
+};
 
 function cleanText(value){return String(value||'').trim()}
 function addPdfSection(doc,title,body,y,opts={}){
