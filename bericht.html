@@ -60,8 +60,9 @@
 <div class="sig"><label for="sig-buehne">Bühnenmeister/in</label><canvas id="sig-buehne" aria-label="Unterschrift Bühnenmeister/in"></canvas><div class="sig-actions"><button class="btn secondary" type="button">Feld löschen</button></div></div>
 <div class="sig"><label for="sig-direktion">Direktionsdienst</label><canvas id="sig-direktion" aria-label="Unterschrift Direktionsdienst"></canvas><div class="sig-actions"><button class="btn secondary" type="button">Feld löschen</button></div></div>
 </div><div class="print-footer">Durch Inspizienz erstellt und versandt</div></section>
-<div class="actions"><button class="btn dark" type="button" id="printPdf">PDF erstellen</button><button class="btn secondary" type="button" id="clearAll">Formular leeren</button><span class="small" style="align-self:center">iPhone/iPad: Im Druckdialog die Vorschau vergrößern und über „Teilen“ als PDF sichern oder per Mail versenden. Windows: „Als PDF speichern“ wählen.</span></div>
+<div class="actions"><button class="btn dark" type="button" id="printPdf">PDF erstellen / teilen</button><button class="btn secondary" type="button" id="clearAll">Formular leeren</button><span class="small" style="align-self:center">Das PDF wird direkt erstellt. Anschließend kannst du es speichern oder per E-Mail teilen.</span></div>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const today=new Date();document.getElementById('datum').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
 let started=null,elapsed=0,interval=null;const clock=document.getElementById('clock');
@@ -82,44 +83,82 @@ document.getElementById('startTimer').onclick=()=>{
 document.getElementById('stopTimer').onclick=stopSegment;
 document.getElementById('resetTimer').onclick=()=>{stopSegment();elapsed=0;renderClock()};
 document.querySelectorAll('.sig').forEach(box=>{const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d');let drawing=false;function resize(){const r=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;const old=document.createElement('canvas');old.width=canvas.width;old.height=canvas.height;if(old.width&&old.height)old.getContext('2d').drawImage(canvas,0,0);canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';if(old.width&&old.height)ctx.drawImage(old,0,0,old.width,old.height,0,0,r.width,r.height)}resize();window.addEventListener('resize',resize);function pos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}canvas.addEventListener('pointerdown',e=>{drawing=true;canvas.setPointerCapture(e.pointerId);const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y)});canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke()});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,()=>drawing=false));box.querySelector('button').onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height)});
-function preparePrint(){
- document.querySelectorAll('.panel:not(#signaturePanel) .field').forEach(field=>{
-   const control=field.querySelector('input,textarea,select');
-   const value=control ? String(control.value||'').trim() : '';
-   field.dataset.printHidden = value ? '0' : '1';
-   if(!value) field.style.display='none';
- });
- document.querySelectorAll('.compact-pair').forEach(pair=>{
-   const visible=[...pair.querySelectorAll('.field')].some(f=>f.dataset.printHidden!=='1');
-   pair.dataset.printHidden=visible?'0':'1'; if(!visible) pair.style.display='none';
- });
- document.querySelectorAll('.panel:not(#signaturePanel)').forEach(panel=>{
-   const visible=[...panel.querySelectorAll('.field')].some(f=>f.dataset.printHidden!=='1');
-   panel.dataset.printHidden=visible?'0':'1'; if(!visible) panel.style.display='none';
- });
- document.querySelectorAll('.field textarea').forEach(t=>{t.dataset.oldHeight=t.style.height;t.style.height='auto';t.style.height=t.scrollHeight+'px'});
+function cleanText(value){return String(value||'').trim()}
+function addPdfSection(doc,title,body,y,opts={}){
+ const pageW=210, margin=12, usable=pageW-2*margin;
+ if(!body) return y;
+ const titleH=4.2, fontSize=opts.fontSize||8.5, lineH=opts.lineH||3.8;
+ const lines=doc.splitTextToSize(body,usable);
+ const need=titleH+1.5+lines.length*lineH+2;
+ if(y+need>285){doc.addPage();y=14;}
+ doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(45,102,136);doc.text(title,margin,y);
+ y+=titleH;
+ doc.setDrawColor(210,220,228);doc.setLineWidth(.25);doc.line(margin,y,198,y);y+=2;
+ doc.setFont('helvetica','normal');doc.setFontSize(fontSize);doc.setTextColor(23,43,58);
+ doc.text(lines,margin,y,{lineHeightFactor:1.15});
+ return y+lines.length*lineH+2;
 }
-function restoreAfterPrint(){
- document.querySelectorAll('[data-print-hidden]').forEach(el=>{el.style.display='';delete el.dataset.printHidden});
- document.querySelectorAll('.field textarea').forEach(t=>{t.style.height=t.dataset.oldHeight||'';delete t.dataset.oldHeight});
+function hasInk(canvas){
+ try{const ctx=canvas.getContext('2d');const d=ctx.getImageData(0,0,canvas.width,canvas.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;}catch(e){}return false;
 }
-// Druck/PDF ausdrücklich aus dem Button-Klick starten. Das ist auf iPhone/iPad
-// zuverlässiger als ein Inline-Aufruf und stellt sicher, dass leere Felder vorher
-// ausgeblendet werden.
-document.getElementById('printPdf').addEventListener('click',()=>{
- const oldTitle=document.title;
- const prod=(document.getElementById('produktion').value||'Vorstellungsbericht').trim().replace(/[^a-zA-Z0-9äöüÄÖÜß _-]/g,'');
- const date=(document.getElementById('datum').value||'').split('-').reverse().join('.');
- document.title=[prod,date].filter(Boolean).join('_') || 'Vorstellungsbericht';
- if(typeof window.print !== 'function'){
-   document.title=oldTitle;
-   alert('Die Druckfunktion ist in dieser Vorschau nicht verfügbar. Bitte die HTML-Datei in Safari (iPhone/iPad) oder Chrome/Edge (Windows) öffnen und dort erneut auf „PDF erstellen“ tippen.');
-   return;
+async function createPdf(){
+ if(!window.jspdf||!window.jspdf.jsPDF){alert('Die PDF-Komponente konnte nicht geladen werden. Bitte prüfe die Internetverbindung und versuche es erneut.');return;}
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ const margin=12, pageW=210, contentW=186;let y=12;
+ // Header
+ doc.setFillColor(24,50,75);doc.roundedRect(margin,y,contentW,19,2,2,'F');
+ doc.setTextColor(255,255,255);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('STAATSTHEATER AM GÄRTNERPLATZ',margin+5,y+6);
+ doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Vorstellungsbericht',margin+5,y+14);y+=24;
+ // Main data compact two-column layout
+ const production=cleanText(document.getElementById('produktion').value);
+ const dateVal=cleanText(document.getElementById('datum').value);
+ const dateText=dateVal?dateVal.split('-').reverse().join('.') : '';
+ const number=cleanText(document.getElementById('nummer').value);
+ const audience=cleanText(document.getElementById('zuschauerzahl').value);
+ const data=[['Produktion',production],['Vorstellungsdatum',dateText],['Vorstellungsnummer',number],['Zuschauerzahl',audience]] .filter(x=>x[1]);
+ if(data.length){
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(45,102,136);doc.text('1. Vorstellungsdaten',margin,y);y+=5;
+  const colW=contentW/2;
+  data.forEach((item,i)=>{const col=i%2,row=Math.floor(i/2),x=margin+col*colW, yy=y+row*9;doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(82,97,107);doc.text(item[0],x,yy);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(23,43,58);doc.text(doc.splitTextToSize(item[1],colW-4),x,yy+4);});
+  y+=Math.ceil(data.length/2)*9+3;
  }
- preparePrint();
- try { window.print(); }
- catch(err) { restoreAfterPrint(); alert('Der Druckdialog konnte nicht geöffnet werden. Bitte die Datei in Safari öffnen und erneut versuchen.'); }
-});
-window.addEventListener('afterprint',()=>{restoreAfterPrint();document.title='Vorstellungsbericht – Staatstheater am Gärtnerplatz'});
+ // Times
+ const timeFields=[['Vorstellungsbeginn','beginn'],['Pausenbeginn','pauseBeginn'],['Pausenende','pauseEnde'],['Stückende','stueckende'],['Applausende','applausende']].map(([label,id])=>[label,cleanText(document.getElementById(id).value)]).filter(x=>x[1]);
+ if(timeFields.length){
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(45,102,136);doc.text('2. Vorstellungszeiten',margin,y);y+=5;
+  const colW=contentW/3;
+  timeFields.forEach((item,i)=>{const col=i%3,row=Math.floor(i/3),x=margin+col*colW,yy=y+row*9;doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(82,97,107);doc.text(item[0],x,yy);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(23,43,58);doc.text(item[1],x,yy+4);});
+  y+=Math.ceil(timeFields.length/3)*9+3;
+ }
+ y=addPdfSection(doc,'3. Besetzung / Umbesetzungen / Ausfälle',cleanText(document.getElementById('besetzung').value),y,{fontSize:8,lineH:3.5});
+ y=addPdfSection(doc,'4. Besondere Vorkommnisse',cleanText(document.getElementById('vorkommnisse').value),y,{fontSize:8,lineH:3.5});
+ y=addPdfSection(doc,'5. Weitere Bemerkungen',cleanText(document.getElementById('bemerkungen').value),y,{fontSize:8,lineH:3.5});
+ // Keep all six signature blocks together; add a page if text has used the space.
+ const sigTop= y+1;
+ if(sigTop+40>278){doc.addPage();y=14;}else{y=sigTop;}
+ doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(45,102,136);doc.text('6. Unterschriften',margin,y);y+=5;
+ const sigs=[['Dirigat','sig-dirigat'],['Abendregie','sig-abendregie'],['Inspizienz','sig-inspizienz'],['Beleuchtungsmeister/in','sig-beleuchtung'],['Bühnenmeister/in','sig-buehne'],['Direktionsdienst','sig-direktion']];
+ const gap=5, cellW=(contentW-2*gap)/3, cellH=17;
+ sigs.forEach(([label,id],i)=>{
+  const col=i%3,row=Math.floor(i/3),x=margin+col*(cellW+gap), yy=y+row*(cellH+4);
+  doc.setDrawColor(190,202,212);doc.setLineWidth(.25);doc.roundedRect(x,yy,cellW,cellH,1.5,1.5,'S');
+  doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(23,43,58);doc.text(label,x+2,yy+4);
+  const cv=document.getElementById(id);
+  if(cv&&hasInk(cv)){try{doc.addImage(cv.toDataURL('image/png'),'PNG',x+2,yy+5,cellW-4,9,undefined,'FAST');}catch(e){}}
+  else{doc.setDrawColor(110,125,137);doc.line(x+2,yy+13, x+cellW-2,yy+13);}
+ });
+ y+=2*cellH+12;
+ // Footer on final page
+ const pageCount=doc.getNumberOfPages();
+ doc.setPage(pageCount);doc.setFont('helvetica','italic');doc.setFontSize(7);doc.setTextColor(82,97,107);doc.text('Durch Inspizienz erstellt und versandt',198,289,{align:'right'});
+ const safeProd=(production||'Vorstellungsbericht').replace(/[^a-zA-Z0-9äöüÄÖÜß _-]/g,'').trim().replace(/\s+/g,'_');
+ const filename=`${safeProd||'Vorstellungsbericht'}_${dateText||'ohne_Datum'}.pdf`;
+ const blob=doc.output('blob');const file=new File([blob],filename,{type:'application/pdf'});
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:'Vorstellungsbericht',text:'Vorstellungsbericht – Staatstheater am Gärtnerplatz'});return;}catch(err){if(err&&err.name==='AbortError')return;}
+ }
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+document.getElementById('printPdf').addEventListener('click',()=>{createPdf().catch(err=>{console.error(err);alert('Das PDF konnte leider nicht erstellt werden. Bitte lade die App neu und versuche es erneut.');});});
 document.getElementById('clearAll').onclick=()=>{if(!confirm('Alle Eingaben, Zeitnahme und Unterschriften wirklich löschen?'))return;document.querySelectorAll('input,textarea,select').forEach(el=>{if(el.id==='datum')el.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');else el.value=''});stopSegment();elapsed=0;renderClock();document.querySelectorAll('.sig canvas').forEach(cv=>cv.getContext('2d').clearRect(0,0,cv.width,cv.height))};
 </script></body></html>
