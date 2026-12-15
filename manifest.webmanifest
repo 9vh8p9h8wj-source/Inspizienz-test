@@ -1,0 +1,14 @@
+{
+  "id": ".",
+  "name": "Gärtnerplatz · Inspizienz",
+  "short_name": "Inspizienz",
+  "description": "Digitaler Vorstellungsbericht – Testversion",
+  "lang": "de-DE",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f5f7",
+  "theme_color": "#18324b",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
