@@ -131,9 +131,11 @@ async function createPdf(){
   timeFields.forEach((item,i)=>{const col=i%3,row=Math.floor(i/3),x=margin+col*colW,yy=y+row*9;doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(82,97,107);doc.text(item[0],x,yy);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(23,43,58);doc.text(item[1],x,yy+4);});
   y+=Math.ceil(timeFields.length/3)*9+3;
  }
- y=addPdfSection(doc,'3. Besetzung / Umbesetzungen / Ausfälle',cleanText(document.getElementById('besetzung').value),y,{fontSize:8,lineH:3.5});
- y=addPdfSection(doc,'4. Besondere Vorkommnisse',cleanText(document.getElementById('vorkommnisse').value),y,{fontSize:8,lineH:3.5});
- y=addPdfSection(doc,'5. Weitere Bemerkungen',cleanText(document.getElementById('bemerkungen').value),y,{fontSize:8,lineH:3.5});
+ // Abschnitte 3 bis 5 werden immer ausgegeben. Leere Eingaben erhalten den festen Text „Keine Angabe“.
+ const sectionValue = id => cleanText(document.getElementById(id)?.value) || 'Keine Angabe';
+ y=addPdfSection(doc,'3. Besetzung / Umbesetzungen / Ausfälle',sectionValue('besetzung'),y,{fontSize:8,lineH:3.5});
+ y=addPdfSection(doc,'4. Besondere Vorkommnisse',sectionValue('vorkommnisse'),y,{fontSize:8,lineH:3.5});
+ y=addPdfSection(doc,'5. Weitere Bemerkungen',sectionValue('bemerkungen'),y,{fontSize:8,lineH:3.5});
  // Keep all six signature blocks together; add a page if text has used the space.
  const sigTop= y+1;
  if(sigTop+40>278){doc.addPage();y=14;}else{y=sigTop;}
