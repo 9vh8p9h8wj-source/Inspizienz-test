@@ -91,11 +91,12 @@ function addPdfSection(doc,title,body,y,opts={}){
  const rawBody=cleanText(body);
  const isEmpty=!rawBody;
  body=rawBody || 'Keine Angabe';
- const titleH=4.8, fontSize=opts.fontSize||8.5, lineH=opts.lineH||3.8;
+ const titleH=3.4, fontSize=opts.fontSize||8.5, lineH=opts.lineH||3.8;
  const padX=3, padY=2.5;
  const lines=doc.splitTextToSize(body,usable-padX*2);
  const boxH=Math.max(8, padY*2 + lines.length*lineH);
- const need=titleH+1.5+boxH+2.5;
+ const gapAfterBox=6.5;
+ const need=titleH+boxH+gapAfterBox;
  if(y+need>285){doc.addPage();y=14;}
  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(45,102,136);
  doc.text(title,margin,y);
@@ -114,7 +115,7 @@ function addPdfSection(doc,title,body,y,opts={}){
  }
  doc.setFontSize(fontSize);
  doc.text(lines,margin+padX,y+padY+2.2,{lineHeightFactor:1.15});
- return y+boxH+2.5;
+ return y+boxH+gapAfterBox;
 }
 function hasInk(canvas){
  try{const ctx=canvas.getContext('2d');const d=ctx.getImageData(0,0,canvas.width,canvas.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;}catch(e){}return false;
