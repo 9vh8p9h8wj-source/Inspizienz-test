@@ -86,7 +86,8 @@ document.querySelectorAll('.sig').forEach(box=>{const canvas=box.querySelector('
 function cleanText(value){return String(value||'').trim()}
 function addPdfSection(doc,title,body,y,opts={}){
  const pageW=210, margin=12, usable=pageW-2*margin;
- if(!body) return y;
+ // Sections 3–5 are always printed; empty fields are explicitly marked.
+ body = cleanText(body) || 'Keine Angabe';
  const titleH=4.2, fontSize=opts.fontSize||8.5, lineH=opts.lineH||3.8;
  const lines=doc.splitTextToSize(body,usable);
  const need=titleH+1.5+lines.length*lineH+2;
