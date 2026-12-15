@@ -7,28 +7,28 @@
 :root{--navy:#18324b;--blue:#2d6688;--bg:#f2f5f7;--line:#c8d2da;--ink:#172b3a}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Arial,sans-serif}.wrap{max-width:920px;margin:auto;padding:18px}.hero{background:var(--navy);color:white;padding:22px;border-radius:16px 16px 0 0}.hero small{opacity:.8;letter-spacing:.08em}.hero h1{margin:5px 0;font-size:25px}.hero p{margin:2px 0 0;opacity:.82;font-size:11px;line-height:1.3}.panel{background:white;padding:20px;margin-bottom:14px;border:1px solid #e0e6ea;border-radius:14px;box-shadow:0 2px 8px #18324b0a}.hero+.panel{border-radius:0 0 14px 14px}.section-title{font-size:15px;color:var(--blue);font-weight:750;border-bottom:1px solid #dce5eb;padding-bottom:8px;margin:0 0 15px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;align-items:end}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 14px;align-items:end}.compact-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0}.compact-pair .field{min-width:0}.field{min-width:0}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}.field input,.field textarea,.field select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit;background:#fff;color:var(--ink)}.field input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;min-inline-size:0;inline-size:100%;height:46px;box-sizing:border-box;padding:10px 8px;line-height:24px;font-variant-numeric:tabular-nums;appearance:none;-webkit-appearance:none;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}textarea{min-height:100px;resize:vertical}.time-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:stretch}.time-row .btn{white-space:nowrap;padding:10px 12px}.btn{border:0;border-radius:9px;padding:11px 14px;background:var(--blue);color:#fff;font-weight:700;font-size:14px;cursor:pointer}.btn.secondary{background:#e8eff3;color:var(--navy)}.btn.dark{background:var(--navy)}.timer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#eef3f6;padding:12px;border-radius:10px;margin-bottom:14px}.clock{font-variant-numeric:tabular-nums;font-size:22px;font-weight:750;min-width:100px}.hint{font-size:12px;color:#60717d;margin-top:8px}.sign-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.sig{border:1px solid var(--line);border-radius:10px;padding:10px;break-inside:avoid}.sig label{font-size:13px;font-weight:700;display:block;margin-bottom:7px}.sig canvas{width:100%;height:100px;border:1px dashed #9aabb7;border-radius:7px;touch-action:none;background:#fff;display:block}.sig-actions{display:flex;justify-content:flex-end;margin-top:6px}.actions{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:10px;background:#ffffffed;padding:12px;border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px)}.small{font-size:12px;color:#60717d}.print-only{display:none}
 @media(max-width:680px){.grid,.grid3{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px}.sign-grid{grid-template-columns:1fr}.wrap{padding:10px}.panel{padding:15px}.hero{padding:18px}.hero h1{font-size:22px}}@media(max-width:430px){.grid,.grid3{grid-template-columns:minmax(0,1fr)}.time-row{grid-template-columns:minmax(0,1fr) auto}.timer{gap:7px}.timer .small{flex-basis:100%}}
 @media print{
- @page{size:A4 portrait;margin:8mm}
- html,body{background:#fff!important;font-size:8.5pt;line-height:1.2;color:#172b3a}
+ @page{size:A4 portrait;margin:7mm}
+ html,body{background:#fff!important;font-size:8pt;line-height:1.14;color:#172b3a!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .wrap{max-width:none;width:100%;padding:0;margin:0}
- .hero{border-radius:0;padding:0 0 3mm;margin:0 0 2mm;border-bottom:1.2pt solid #18324b;background:#fff!important;color:#18324b!important}
- .hero small{font-size:8pt;letter-spacing:.08em;color:#18324b;opacity:1}
- .hero h1{font-size:17pt;margin:1mm 0 0;color:#18324b}
- .panel{box-shadow:none;border:0;border-radius:0;padding:2mm 0;margin:0;break-inside:avoid;page-break-inside:avoid}
- .section-title{font-size:9.5pt;padding-bottom:1mm;margin:0 0 2mm;border-bottom:.5pt solid #aebdc7}
- .grid{gap:2mm 4mm}.grid3{gap:2mm 4mm}.compact-pair{gap:4mm}
- .field label{font-size:7.5pt;margin:0 0 .5mm}
- .field input,.field textarea,.field select{font-size:8.5pt;line-height:1.15;border:0;border-bottom:.45pt solid #8797a2;border-radius:0;padding:1mm 0;background:#fff!important;color:#172b3a!important;min-height:0}
+ .hero{border-radius:0;padding:0 0 2mm;margin:0 0 1.5mm;border-bottom:1pt solid #18324b;background:#fff!important;color:#18324b!important}
+ .hero small{font-size:7.5pt;letter-spacing:.08em;color:#18324b;opacity:1}
+ .hero h1{font-size:15pt;margin:.5mm 0 0;color:#18324b}
+ .panel{box-shadow:none;border:0;border-radius:0;padding:1.4mm 0;margin:0;break-inside:avoid;page-break-inside:avoid}
+ .section-title{font-size:8.5pt;padding-bottom:.7mm;margin:0 0 1.2mm;border-bottom:.45pt solid #aebdc7}
+ .grid{gap:1.2mm 3mm}.grid3{gap:1.2mm 3mm}.compact-pair{gap:3mm}
+ .field label{font-size:7pt;margin:0 0 .3mm}
+ .field input,.field textarea,.field select{font-size:8pt;line-height:1.12;border:0;border-bottom:.4pt solid #8797a2;border-radius:0;padding:.5mm 0;background:#fff!important;color:#172b3a!important;min-height:0}
  .field textarea{min-height:0;height:auto;resize:none;overflow:visible;white-space:pre-wrap}
- .time-row{display:block}.time-row input{width:100%;padding:1mm 0}
+ .time-row{display:block}.time-row input{width:100%;padding:.5mm 0}
  .actions,.timer .btn,.sig-actions,.hint.screen-only,.signatures-help{display:none!important}
- .timer{background:#fff;padding:0;margin:0 0 1mm;display:block}
- .timer>span:first-child{display:none}.clock{display:none}
- .sign-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:2mm 4mm;break-inside:avoid;page-break-inside:avoid}
+ .timer{background:#fff;padding:0;margin:0 0 .5mm;display:block}
+ .timer>span:first-child,.clock{display:none}
+ .sign-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.8mm 4mm;break-inside:avoid;page-break-inside:avoid}
  .sig{border:0;border-radius:0;padding:0;break-inside:avoid;page-break-inside:avoid}
- .sig label{font-size:7.5pt;margin:0 0 1mm}
- .sig canvas{height:13mm!important;width:100%;border:0;border-bottom:.5pt solid #657783;border-radius:0;background:#fff}
+ .sig label{font-size:7pt;margin:0 0 .5mm}
+ .sig canvas{height:10mm!important;width:100%;border:0;border-bottom:.45pt solid #657783;border-radius:0;background:#fff}
  .print-only{display:block!important}
- .print-footer{display:block!important;text-align:right;font-size:7.5pt;font-style:italic;color:#52616b;border-top:.5pt solid #aebdc7;padding-top:2mm;margin-top:2mm}
+ .print-footer{display:block!important;text-align:right;font-size:7pt;font-style:italic;color:#52616b;border-top:.45pt solid #aebdc7;padding-top:1mm;margin-top:1mm}
  .pagebreak{break-before:auto;page-break-before:auto}
 }
 </style></head>
@@ -60,7 +60,7 @@
 <div class="sig"><label for="sig-buehne">Bühnenmeister/in</label><canvas id="sig-buehne" aria-label="Unterschrift Bühnenmeister/in"></canvas><div class="sig-actions"><button class="btn secondary" type="button">Feld löschen</button></div></div>
 <div class="sig"><label for="sig-direktion">Direktionsdienst</label><canvas id="sig-direktion" aria-label="Unterschrift Direktionsdienst"></canvas><div class="sig-actions"><button class="btn secondary" type="button">Feld löschen</button></div></div>
 </div><div class="print-footer">Durch Inspizienz erstellt und versandt</div></section>
-<div class="actions"><button class="btn dark" type="button" id="printPdf">PDF erstellen / drucken</button><button class="btn secondary" type="button" id="clearAll">Formular leeren</button><span class="small" style="align-self:center">Im Druckdialog „Als PDF speichern“ wählen.</span></div>
+<div class="actions"><button class="btn dark" type="button" id="printPdf">PDF erstellen</button><button class="btn secondary" type="button" id="clearAll">Formular leeren</button><span class="small" style="align-self:center">iPhone/iPad: Im Druckdialog die Vorschau vergrößern und über „Teilen“ als PDF sichern oder per Mail versenden. Windows: „Als PDF speichern“ wählen.</span></div>
 </main>
 <script>
 const today=new Date();document.getElementById('datum').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
@@ -107,14 +107,19 @@ function restoreAfterPrint(){
 // zuverlässiger als ein Inline-Aufruf und stellt sicher, dass leere Felder vorher
 // ausgeblendet werden.
 document.getElementById('printPdf').addEventListener('click',()=>{
+ const oldTitle=document.title;
+ const prod=(document.getElementById('produktion').value||'Vorstellungsbericht').trim().replace(/[^a-zA-Z0-9äöüÄÖÜß _-]/g,'');
+ const date=(document.getElementById('datum').value||'').split('-').reverse().join('.');
+ document.title=[prod,date].filter(Boolean).join('_') || 'Vorstellungsbericht';
  if(typeof window.print !== 'function'){
-   alert('Die Druckfunktion ist in dieser Vorschau nicht verfügbar. Bitte die HTML-Datei in Safari (iPhone/iPad) oder Chrome/Edge (Windows) öffnen und dort erneut auf „PDF erstellen / drucken“ tippen.');
+   document.title=oldTitle;
+   alert('Die Druckfunktion ist in dieser Vorschau nicht verfügbar. Bitte die HTML-Datei in Safari (iPhone/iPad) oder Chrome/Edge (Windows) öffnen und dort erneut auf „PDF erstellen“ tippen.');
    return;
  }
  preparePrint();
  try { window.print(); }
  catch(err) { restoreAfterPrint(); alert('Der Druckdialog konnte nicht geöffnet werden. Bitte die Datei in Safari öffnen und erneut versuchen.'); }
 });
-window.addEventListener('afterprint',restoreAfterPrint);
+window.addEventListener('afterprint',()=>{restoreAfterPrint();document.title='Vorstellungsbericht – Staatstheater am Gärtnerplatz'});
 document.getElementById('clearAll').onclick=()=>{if(!confirm('Alle Eingaben, Zeitnahme und Unterschriften wirklich löschen?'))return;document.querySelectorAll('input,textarea,select').forEach(el=>{if(el.id==='datum')el.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');else el.value=''});stopSegment();elapsed=0;renderClock();document.querySelectorAll('.sig canvas').forEach(cv=>cv.getContext('2d').clearRect(0,0,cv.width,cv.height))};
 </script></body></html>
