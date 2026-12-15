@@ -86,18 +86,35 @@ document.querySelectorAll('.sig').forEach(box=>{const canvas=box.querySelector('
 function cleanText(value){return String(value||'').trim()}
 function addPdfSection(doc,title,body,y,opts={}){
  const pageW=210, margin=12, usable=pageW-2*margin;
- // Sections 3–5 are always printed; empty fields are explicitly marked.
- body = cleanText(body) || 'Keine Angabe';
- const titleH=4.2, fontSize=opts.fontSize||8.5, lineH=opts.lineH||3.8;
- const lines=doc.splitTextToSize(body,usable);
- const need=titleH+1.5+lines.length*lineH+2;
+ // Sections 3–5 always appear. Their content sits in a separate shaded box
+ // so it is visually clear which text belongs to which heading.
+ const rawBody=cleanText(body);
+ const isEmpty=!rawBody;
+ body=rawBody || 'Keine Angabe';
+ const titleH=4.8, fontSize=opts.fontSize||8.5, lineH=opts.lineH||3.8;
+ const padX=3, padY=2.5;
+ const lines=doc.splitTextToSize(body,usable-padX*2);
+ const boxH=Math.max(8, padY*2 + lines.length*lineH);
+ const need=titleH+1.5+boxH+2.5;
  if(y+need>285){doc.addPage();y=14;}
- doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(45,102,136);doc.text(title,margin,y);
+ doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(45,102,136);
+ doc.text(title,margin,y);
  y+=titleH;
- doc.setDrawColor(210,220,228);doc.setLineWidth(.25);doc.line(margin,y,198,y);y+=2;
- doc.setFont('helvetica','normal');doc.setFontSize(fontSize);doc.setTextColor(23,43,58);
- doc.text(lines,margin,y,{lineHeightFactor:1.15});
- return y+lines.length*lineH+2;
+ // Light, softly outlined content panel; no full-width separator line.
+ doc.setFillColor(246,248,250);
+ doc.setDrawColor(218,226,232);
+ doc.setLineWidth(.25);
+ doc.roundedRect(margin,y,usable,boxH,1.2,1.2,'FD');
+ if(isEmpty){
+  doc.setFont('helvetica','italic');
+  doc.setTextColor(105,117,127);
+ }else{
+  doc.setFont('helvetica','normal');
+  doc.setTextColor(23,43,58);
+ }
+ doc.setFontSize(fontSize);
+ doc.text(lines,margin+padX,y+padY+2.2,{lineHeightFactor:1.15});
+ return y+boxH+2.5;
 }
 function hasInk(canvas){
  try{const ctx=canvas.getContext('2d');const d=ctx.getImageData(0,0,canvas.width,canvas.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;}catch(e){}return false;

@@ -3,7 +3,7 @@
    intercepted. The previous fallback could return index.html instead of JS,
    which prevented PDF generation on iOS.
 */
-const CACHE_NAME = 'gaertnerplatz-inspizienz-v7';
+const CACHE_NAME = 'gaertnerplatz-inspizienz-v8';
 const APP_FILES = [
   './',
   './index.html',
